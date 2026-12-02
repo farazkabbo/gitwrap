@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-wide: var(--font-archivo), var(--font-space-grotesk), ui-sans-serif, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: #0d0d0d;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-display);
+}
+
+/* Wide, heavy headline face (Archivo at 125% width) */
+.font-wide {
+  font-family: var(--font-wide);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+/* Hollow, outlined text used as a background texture */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--ink, #0d0d0d);
+}
+
+/* Story progress bars are driven by CSS animations (pause = animation-play-state) */
+@keyframes story-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.story-progress {
+  transform-origin: left center;
+  animation-name: story-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* Heatmap cells pop in column by column */
+@keyframes heat-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.heat-cell {
+  animation: heat-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Bento tiles spring in one by one */
+@keyframes bento-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.bento-tile {
+  animation: bento-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+/* Decoration squares drift slightly */
+@keyframes deco-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--deco-rot, -8deg));
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(calc(var(--deco-rot, -8deg) + 3deg));
+  }
+}
+.deco-float {
+  animation: deco-float 7s ease-in-out infinite;
+}
+
+/* Slow marquee for the outlined background words */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee {
+  animation: marquee 18s linear infinite;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Honour reduced-motion everywhere — except the story timer, which must keep time. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.story-progress),
+  *:not(.story-progress)::before,
+  *:not(.story-progress)::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
