@@ -77,6 +77,7 @@ export const ICONS = {
   key: { shapes: [{ circle: [7.5, 15.5, 5.5] }, { d: "M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" }] },
   alert: { shapes: [{ d: "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01" }] },
   video: { shapes: [{ rect: [2, 6, 14, 12, 2] }, { d: "M22 8l-6 4 6 4V8z" }] },
+  external: { shapes: [{ d: "M7 17L17 7M9 7h8v8" }] },
   share: { shapes: [{ d: "M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" }] },
   replay: { shapes: [{ d: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" }] },
 } satisfies Record<string, IconDef>;

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authEnabled, authOptions } from "@/lib/auth";
-import { availableYears, defaultYear } from "@/lib/year";
+import { availableYears, currentYear, defaultYear } from "@/lib/year";
 import { UsernameForm } from "@/components/landing/UsernameForm";
 import { AuthButton } from "@/components/landing/AuthButton";
+import { VisitorCount } from "@/components/VisitorCount";
+import { Icon } from "@/components/Icon";
 
 // Re-render hourly so the default year rolls over without a redeploy.
 export const revalidate = 3600;
@@ -62,8 +64,24 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="relative z-10 px-6 py-6 font-mono text-[11px] font-bold tracking-wider uppercase opacity-80 sm:px-10">
-        Not affiliated with GitHub · percentiles are estimates
+      <footer className="relative z-10 flex flex-col gap-3 border-t-2 border-white/20 bg-[#3333ff] px-6 py-6 font-mono text-[11px] font-bold tracking-wider uppercase sm:flex-row sm:items-center sm:justify-between sm:px-10">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span>
+            Made by farazkabbo · © {currentYear()}
+          </span>
+          <a
+            href="https://www.linkedin.com/in/mohammed-faraz-kabbo/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-white px-3 py-1 hover:bg-white hover:text-[#3333ff]"
+          >
+            LinkedIn <Icon name="external" size={12} strokeWidth={2.6} />
+          </a>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <VisitorCount className="text-[#d7ff3a]" />
+          <span className="opacity-70">Not affiliated with GitHub</span>
+        </div>
       </footer>
     </main>
   );
