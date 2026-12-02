@@ -5,7 +5,7 @@ import type { CardTheme } from "@/lib/themes";
 import type { SlideId } from "@/lib/slides";
 import { FORMATS, type CardFormat } from "@/lib/share";
 import { MONTHS_SHORT, avatarAt, formatCompact, formatHour, formatNumber, formatShortDate, formatTopPercent, plural } from "@/lib/format";
-import { weekdayAt } from "@/lib/stats/calendar";
+import { HeatmapSvg } from "./HeatmapSvg";
 import { Icon } from "@/components/Icon";
 import { BentoCard, starsFigure } from "./BentoCard";
 import { CARD_FONTS, RARITY_COLORS, RARITY_INK, daysElapsed, firstName, initials } from "./shared";
@@ -89,40 +89,17 @@ function Bar({ c, label, value, max, color, display }: { c: Ctx; label: string; 
 }
 
 function Heatmap({ c }: { c: Ctx }) {
-  const { counts, levels, end } = c.s.calendar;
-  const year = c.s.year;
-  const offset = weekdayAt(year, 0);
-  const weeks = Math.ceil((counts.length + offset) / 7);
-  const step = Math.max(6, Math.floor(c.detailWidth / weeks));
-  const gap = step >= 14 ? 3 : 2;
-  const cell = step - gap;
-  const [y, m, d] = end.split("-").map(Number);
-  const endIdx = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(year, 0, 1)) / 86_400_000);
-  const cols: ReactNode[] = [];
-  for (let w = 0; w < weeks; w++) {
-    const cells: ReactNode[] = [];
-    for (let dd = 0; dd < 7; dd++) {
-      const i = w * 7 + dd - offset;
-      const inYear = i >= 0 && i < counts.length;
-      cells.push(
-        <div
-          key={dd}
-          style={{
-            width: cell,
-            height: cell,
-            borderRadius: Math.max(2, cell / 4),
-            background: !inYear ? "transparent" : i > endIdx ? c.t.panel : c.t.heat[levels[i]],
-          }}
-        />,
-      );
-    }
-    cols.push(
-      <div key={w} style={COL({ gap })}>
-        {cells}
-      </div>,
-    );
-  }
-  return <div style={F({ gap })}>{cols}</div>;
+  return (
+    <HeatmapSvg
+      year={c.s.year}
+      levels={c.s.calendar.levels}
+      end={c.s.calendar.end}
+      colors={c.t.heat}
+      futureColor={c.t.panel}
+      width={c.detailWidth}
+      gap={c.detailWidth / 54 >= 14 ? 3 : 2}
+    />
+  );
 }
 
 function Blocks({ c, count, color }: { c: Ctx; count: number; color: string }) {
@@ -138,21 +115,24 @@ function Blocks({ c, count, color }: { c: Ctx; count: number; color: string }) {
 
 function Deco({ c, color, at, size }: { c: Ctx; color: string; at: "tl" | "tr" | "bl" | "br"; size: number }) {
   const sz = size * c.u;
+  const off = 10 * c.u;
   const pos: CSSProperties =
     at === "br" ? { right: -sz * 0.18, bottom: sz * 0.62 } : at === "bl" ? { left: -sz * 0.22, bottom: sz * 0.6 } : at === "tr" ? { right: -sz * 0.25, top: sz * 0.9 } : { left: -sz * 0.25, top: sz * 0.9 };
+  const square = (bg: string, dx: number): CSSProperties => ({
+    position: "absolute",
+    left: dx,
+    top: dx,
+    width: sz,
+    height: sz,
+    borderRadius: sz * 0.14,
+    background: bg,
+  });
+  // Shadow drawn as a second square rather than box-shadow (much cheaper to rasterise).
   return (
-    <div
-      style={{
-        position: "absolute",
-        width: sz,
-        height: sz,
-        borderRadius: sz * 0.14,
-        background: color,
-        boxShadow: `${10 * c.u}px ${10 * c.u}px 0 #0d0d0d`,
-        transform: `rotate(${at === "br" || at === "tl" ? -8 : 9}deg)`,
-        ...pos,
-      }}
-    />
+    <div style={{ position: "absolute", display: "flex", width: sz + off, height: sz + off, transform: `rotate(${at === "br" || at === "tl" ? -8 : 9}deg)`, ...pos }}>
+      <div style={square("#0d0d0d", off)} />
+      <div style={square(color, 0)} />
+    </div>
   );
 }
 
@@ -476,7 +456,9 @@ export function CardTemplate({
             </div>
             <div style={F({ color: "#d7ff3a" })}>{String(stats.year)}</div>
           </div>
-          <div style={F({ boxShadow: "16px 16px 0 #ffffff", borderRadius: 56 })}>
+          {/* hard shadow as a plain offset shape: Satori renders box-shadow as a costly SVG filter */}
+          <div style={F({ position: "relative", width: cardW, height: cardH })}>
+            <div style={{ position: "absolute", left: 16, top: 16, width: cardW, height: cardH, borderRadius: 56, background: "#ffffff" }} />
             <BentoCard stats={stats} theme={theme} width={cardW} height={cardH} host={host} fonts={fonts} radius={56} />
           </div>
           <div style={F({ fontFamily: fonts.mono, fontSize: 28, fontWeight: 700, letterSpacing: 3, color: "#ffffff" })}>

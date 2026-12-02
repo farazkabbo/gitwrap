@@ -8,7 +8,7 @@ import type { CardTheme } from "@/lib/themes";
 import { Icon } from "@/components/Icon";
 import { MONTHS, WEEKDAYS_SHORT, avatarAt, formatCompact, formatNumber, formatTopPercent } from "@/lib/format";
 import { powerLevel } from "@/lib/stats/percentile";
-import { weekdayAt } from "@/lib/stats/calendar";
+import { HeatmapSvg } from "./HeatmapSvg";
 
 export interface BentoFonts {
   wide: string;
@@ -27,11 +27,6 @@ function unwrap(node: ReactNode): ReactNode[] {
   return [node];
 }
 const COL = (s: CSSProperties = {}): CSSProperties => F({ flexDirection: "column", ...s });
-
-function dayIdx(year: number, date: string): number {
-  const [y, m, d] = date.split("-").map(Number);
-  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(year, 0, 1)) / 86_400_000);
-}
 
 /** Stars earned this year when we can count them, otherwise total stars. */
 export function starsFigure(s: WrappedStats): { value: string; label: string } {
@@ -146,37 +141,8 @@ export function BentoCard({
   const maxMonth = Math.max(1, ...s.rhythm.months);
   const filledDots = s.streaks.longest.length ? Math.max(1, Math.min(7, Math.round((s.streaks.longest.length / 100) * 7))) : 0;
 
-  // ---- mini heatmap ------------------------------------------------------------
+  // ---- mini heatmap (single SVG; see HeatmapSvg for why) --------------------
   const hGap = Math.max(1, Math.round(2 * u));
-  const offset = weekdayAt(s.year, 0);
-  const weeks = Math.ceil((s.calendar.counts.length + offset) / 7);
-  const cell = Math.max(2, Math.floor((inner + hGap) / weeks) - hGap);
-  const endIdx = dayIdx(s.year, s.calendar.end);
-  const cols: ReactNode[] = [];
-  for (let w = 0; w < weeks; w++) {
-    const cells: ReactNode[] = [];
-    for (let d = 0; d < 7; d++) {
-      const i = w * 7 + d - offset;
-      const inYear = i >= 0 && i < s.calendar.counts.length;
-      cells.push(
-        <div
-          key={d}
-          style={{
-            width: cell,
-            height: cell,
-            borderRadius: Math.max(1, cell / 4),
-            background: !inYear ? "transparent" : i > endIdx ? t.heat[0] : t.heat[s.calendar.levels[i]],
-            opacity: inYear && i > endIdx ? 0.45 : 1,
-          }}
-        />,
-      );
-    }
-    cols.push(
-      <div key={w} style={COL({ gap: hGap })}>
-        {cells}
-      </div>,
-    );
-  }
 
   const outlineRow = (name: string, value: string, icon?: Parameters<typeof Icon>[0]["name"]): ReactNode =>
     section(
@@ -208,7 +174,7 @@ export function BentoCard({
         borderRadius: radius,
         padding: pad,
         gap,
-        overflow: "hidden",
+        // no overflow:hidden — with a border radius Satori would clip every child through a mask (slow)
         fontFamily: body,
       })}
     >
@@ -355,7 +321,9 @@ export function BentoCard({
       {outlineRow("Power level", powerLevel(s.percentile.top))}
 
       {/* mini heatmap */}
-      {section(<div style={F({ gap: hGap })}>{cols}</div>)}
+      {section(
+        <HeatmapSvg year={s.year} levels={s.calendar.levels} end={s.calendar.end} colors={t.heat} futureColor={t.panel} width={inner} gap={hGap} />,
+      )}
 
       {/* footer */}
       <div style={F({ justifyContent: "space-between", alignItems: "center", fontFamily: fonts.mono, fontSize: 11 * u, color: t.muted })}>
