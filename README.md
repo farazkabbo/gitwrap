@@ -2,6 +2,8 @@
 
 A yearly recap of your GitHub activity, told as a full-screen, Instagram-Stories-style slideshow and built to be shared on X/Twitter and Instagram.
 
+**Try it:** https://gitwrap-eight.vercel.app · **Contribute:** see [Contributing](#contributing). PRs are welcome.
+
 - **12 animated slides** in a bold, flat style: each has its own solid colour, a wide heavy headline face (Archivo Expanded), mono labels and tilted squares with hard shadows. The slides are: intro (with your monogram), total contributions plus percentile, breakdown, full-year heatmap, streaks, coding rhythm (month, weekday and hour of day), languages (by commits and by bytes), top repos, impact (stars, forks, followers), developer personality, badges, and a summary **bento card**.
 - **Bento card:** one card with your contributions (plus a monthly mini chart), longest streak, best month, best day, stars, language mix, personality, power level and a mini heatmap. It appears in the app and as the shareable image.
 - **No emojis:** every icon is a hand-drawn line SVG (`src/lib/icons.ts`) that renders the same in the browser and in the share images.
@@ -67,7 +69,7 @@ The token is only ever used on the server. If it's missing, signed-in users can 
 3. Click **Register application**, then **Generate a new client secret**.
 4. Copy the **Client ID** into `GITHUB_ID` and the **secret** into `GITHUB_SECRET`.
 
-Create a **second OAuth app for production**, with homepage `https://your-domain` and callback `https://your-domain/api/auth/callback/github`. GitHub OAuth apps allow only one callback URL each.
+For production, add a second redirect URI to the same app (`https://your-domain/api/auth/callback/github`) and change the homepage URL. GitHub OAuth apps accept up to 10 redirect URIs. Leave **Expire user access tokens** unchecked, because the app doesn't refresh tokens.
 
 **Scopes:** the default is `read:user`. That includes private contribution *counts* in the calendar, but only if the user has enabled *"Include private contributions on my profile"* in their GitHub settings. To also see private repos' languages and top-repo entries, set `GITHUB_OAUTH_SCOPES="read:user repo"`. Be aware that `repo` is a broad scope and users will see it on the consent screen.
 
@@ -81,7 +83,7 @@ Create a **second OAuth app for production**, with homepage `https://your-domain
 | `NEXTAUTH_SECRET` | For sign-in | Random string: `openssl rand -base64 32`. |
 | `NEXTAUTH_URL` | Local only | `http://localhost:3000`. Vercel sets this automatically. |
 | `NEXT_PUBLIC_SITE_URL` | Recommended | Public origin used in share links, watermarks and OG images, e.g. `https://wrapped.example.com`. Falls back to the Vercel URL. |
-| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Recommended in production | Upstash Redis / Vercel KV REST credentials for a shared cache. `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` also work. Without them, each server instance keeps its own in-memory cache. |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Recommended in production | Upstash Redis / Vercel KV REST credentials for a shared cache and the visitor counter. `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` also work. Without them, each server instance keeps its own in-memory cache and the visitor count resets. |
 
 ---
 
@@ -142,4 +144,83 @@ GitHub GraphQL + REST ──► lib/github/fetch.ts ──► RawGitHubData
 
 ---
 
-Not affiliated with or endorsed by GitHub.
+## Contributing
+
+Found a bug, have an idea for a slide, or want to add a badge? Contributions of any size are welcome, from typo fixes to whole new features. PRs that are focused and well described get merged.
+
+### Get it running in 2 minutes
+
+You don't need any GitHub tokens to work on most of the app. The `demo` user runs on built-in sample data.
+
+```bash
+git clone https://github.com/<your-username>/gitwrap.git   # your fork
+cd gitwrap
+npm install
+npm run dev
+```
+
+Open http://localhost:3000/wrapped/demo. To test real usernames or sign-in, follow [Setup](#setup) to create a `.env.local`.
+
+### Ways to help
+
+- **Report a bug.** Open an issue that says what you did, what you expected and what happened instead. Include the URL (username, year, slide), your browser and device, and a screenshot if it's visual.
+- **Fix a bug.** Comment on the issue so nobody else picks it up, then open a PR.
+- **Add a feature.** For anything bigger than a small tweak, open an issue first so we can agree on the idea before you spend time on it.
+- **Good first contributions:**
+  - A new badge in `src/lib/stats/badges.ts` (one rule object plus an icon)
+  - A new personality archetype in `src/lib/stats/personality.ts`
+  - A new card colourway in `src/lib/themes.ts`
+  - A new line icon in `src/lib/icons.ts`
+  - Better copy on a slide, accessibility fixes, or more unit tests in `tests/`
+
+### Where things live
+
+| You want to change… | Look in |
+| --- | --- |
+| What gets fetched from GitHub | `src/lib/github/` (`queries.ts`, `fetch.ts`) |
+| How stats are calculated | `src/lib/stats/` (`compute.ts` is the entry point; everything there is pure and unit-tested) |
+| A slide in the story | `src/components/story/slides/` |
+| Slide order, colours, share text | `src/lib/slides.ts` |
+| The share images (PNG cards) | `src/cards/CardTemplate.tsx` and `src/cards/BentoCard.tsx` |
+| Card colourways | `src/lib/themes.ts` |
+| Icons | `src/lib/icons.ts` |
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) covers the data model and how the pieces fit together.
+
+### House rules
+
+- **TypeScript stays strict.** No `any` unless there's truly no other way, and say why in a comment.
+- **No emojis in the UI or the cards.** Use (or add) an icon in `src/lib/icons.ts` instead.
+- **Keep the stats logic pure.** Anything in `src/lib/stats/` takes data in and returns data out, with no fetching, so it stays testable. Add a test when you change it.
+- **Share-card code runs in Satori, not a browser.** Every element with children needs `display: flex`. React fragments are laid out as their own box, so avoid them in card templates. Large `box-shadow`, `overflow: hidden` combined with rounded corners, and hundreds of separate boxes all make renders slow. Draw dense grids as one SVG (see `src/cards/HeatmapSvg.tsx`).
+- **Respect reduced motion.** New animations should go through Framer Motion (which follows `MotionConfig reducedMotion="user"`) or the CSS rules in `globals.css`.
+- **Never commit secrets.** `.env.local` is gitignored; keep it that way.
+
+### Before you open a PR
+
+Run these and make sure they pass:
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+In your PR:
+
+1. **Keep it focused.** One fix or feature per PR. Small PRs get reviewed and merged faster.
+2. **Explain the why.** Say what problem it solves, and link the issue if there is one (`Fixes #12`).
+3. **Show it.** For anything visual, attach before and after screenshots of the slide or card. The demo user is perfect for this.
+4. **Mention trade-offs:** anything you weren't sure about, or that reviewers should look at closely.
+
+PRs are reviewed as time allows. If yours makes the app better and passes the checks above, it gets merged.
+
+### Be kind
+
+Be respectful in issues and reviews. Everyone here is learning, and nobody gets judged for asking questions.
+
+By contributing, you agree that your contributions are licensed under the project's [MIT License](LICENSE).
+
+---
+
+Made by [farazkabbo](https://www.linkedin.com/in/mohammed-faraz-kabbo/) · MIT licensed · Not affiliated with or endorsed by GitHub.
