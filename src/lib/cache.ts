@@ -3,12 +3,27 @@ import "server-only";
 interface Store {
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  /** Atomic counter (never expires); returns the new value. */
+  incr(key: string): Promise<number>;
+  /** Current counter value (0 when unset). */
+  count(key: string): Promise<number>;
 }
 
 /** Bounded in-memory LRU. Per server instance — fine for dev and small deployments. */
 class MemoryStore implements Store {
   private map = new Map<string, { value: unknown; expires: number }>();
+  private counters = new Map<string, number>();
   constructor(private max = 500) {}
+
+  async incr(key: string): Promise<number> {
+    const next = (this.counters.get(key) ?? 0) + 1;
+    this.counters.set(key, next);
+    return next;
+  }
+
+  async count(key: string): Promise<number> {
+    return this.counters.get(key) ?? 0;
+  }
 
   async get<T>(key: string): Promise<T | null> {
     const hit = this.map.get(key);
@@ -57,6 +72,24 @@ class RedisRestStore implements Store {
     } catch (err) {
       console.warn("[cache] get failed", err);
       return null;
+    }
+  }
+
+  async incr(key: string): Promise<number> {
+    try {
+      return Number(await this.command(["INCR", key])) || 0;
+    } catch (err) {
+      console.warn("[cache] incr failed", err);
+      return 0;
+    }
+  }
+
+  async count(key: string): Promise<number> {
+    try {
+      return Number(await this.command(["GET", key])) || 0;
+    } catch (err) {
+      console.warn("[cache] count failed", err);
+      return 0;
     }
   }
 

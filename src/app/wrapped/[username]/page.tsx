@@ -9,6 +9,7 @@ import { describeError, getPublicStatsCached, getWrappedForViewerCached } from "
 import type { WrappedStats } from "@/lib/types";
 import { StoryPlayer } from "@/components/story/StoryPlayer";
 import { ErrorState } from "@/components/ErrorState";
+import { VisitorCount } from "@/components/VisitorCount";
 
 type Props = {
   params: Promise<{ username: string }>;
@@ -86,12 +87,16 @@ export default async function WrappedPage({ params, searchParams }: Props) {
   const initialSlide: SlideId = slideParam ? parseSlide(slideParam) : "intro";
 
   return (
-    <StoryPlayer
-      stats={result.stats}
-      isOwner={result.isOwner}
-      initialSlide={initialSlide}
-      initialTheme={parseTheme(first(sp.theme))}
-      canSignIn={authEnabled && !viewer}
-    />
+    <>
+      {/* counts visitors who land straight on a shared link */}
+      <VisitorCount display={false} />
+      <StoryPlayer
+        stats={result.stats}
+        isOwner={result.isOwner}
+        initialSlide={initialSlide}
+        initialTheme={parseTheme(first(sp.theme))}
+        canSignIn={authEnabled && !viewer}
+      />
+    </>
   );
 }
